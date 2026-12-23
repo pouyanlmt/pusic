@@ -26,7 +26,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Package Windows EXE and MSI
+      - name: Generate desktop Res.kt from sharedUi
+        shell: python
+        run: |
+          import os, re
+          src = open("sharedUi/src/main/kotlin/com/music/bitchord/sharedui/resources/Res.kt", encoding="utf-8").read()
+          src = src.replace("import com.music.bitchord.sharedui.R\n", "")
+          src = re.sub(r": Int = R\.(?:string|array|drawable|font)\.(\w+)", r': String = "\1"', src)
+          src = re.sub(r": Int get\(\) = R\.(?:string|array|drawable|font)\.(\w+)", r': String get() = "\1"', src)
+          out = "desktop/src/main/kotlin/com/music/bitchord/sharedui/resources/Res.kt"
+          os.makedirs(os.path.dirname(out), exist_ok=True)
+          open(out, "w", encoding="utf-8").write(src)
         run: ./gradlew.bat :desktop:packageExe :desktop:packageMsi --no-daemon
 
       - name: Upload Windows installers
