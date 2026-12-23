@@ -28,3 +28,4 @@ rootProject.name = "Pusic"
 include(":shared")
 include(":sharedUi")
 include(":app")
+include(":desktop")
