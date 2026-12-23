@@ -12,24 +12,32 @@ kotlin {
 }
 
 dependencies {
+dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
 
-    // Reuse your shared logic & UI
-    implementation(project(":shared"))
-    implementation(project(":sharedUi"))
-
-    // Needed at runtime on desktop (compileOnly in :shared)
+    // Libraries from :shared
+    implementation("io.ktor:ktor-client-core:3.5.2")
+    implementation("io.ktor:ktor-client-okhttp:3.5.2")
+    implementation("io.ktor:ktor-client-websockets:3.5.2")
+    implementation("io.ktor:ktor-client-content-negotiation:3.5.2")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:3.5.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    implementation("org.jsoup:jsoup:1.22.2")
+    implementation("com.github.MetrolistGroup.innertubex:innertubex:v0.14.0")
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
 
-    // Coroutines for Swing/Compose Desktop Main dispatcher
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    // Libraries from :sharedUi
+    implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
+    implementation("dev.chrisbanes.haze:haze:1.3.1")
+    implementation("dev.chrisbanes.haze:haze-materials:1.3.1")
 
-    // Audio playback engine for Windows (supports Opus/WebM/M4A/FLAC/MP3)
+    // Windows audio + local music tags
     implementation("uk.co.caprica:vlcj:4.8.3")
-
-    // Local audio metadata tagging (replaces Android MediaStore/MediaTagger)
     implementation("net.jthink:jaudiotagger:3.0.1")
 }
 
@@ -50,7 +58,21 @@ compose.desktop {
                 shortcut = true
                 // Optional: convert your app icon to .ico and uncomment:
                 // iconFile.set(project.file("src/main/resources/icon.ico"))
-            }
+sourceSets {
+    main {
+        kotlin {
+            // Borrow all 135 files from :shared and 79 cross-platform files from :sharedUi
+            srcDir("../shared/src/main/kotlin")
+            srcDir("../sharedUi/src/main/kotlin")
+
+            // Skip the 9 Android-only files
+            exclude("**/*.android.kt")
+            exclude("com/music/bitchord/sharedui/resources/Res.kt")
+            exclude("org/jetbrains/compose/resources/ComposeResourcesBridge.kt")
+        }
+        resources {
+            // Let Windows read your existing strings, images, and fonts
+            srcDir("../sharedUi/src/main/res")
         }
     }
 }
