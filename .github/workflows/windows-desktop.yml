@@ -20,13 +20,15 @@ jobs:
           ref: ${{ startsWith(github.ref, 'refs/tags/') && github.ref || 'desktop' }}
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Generate desktop Res.kt from sharedUi
         shell: python
@@ -41,7 +43,7 @@ jobs:
           open(out, "w", encoding="utf-8").write(src)
 
       - name: Package Windows EXE and MSI
-        run: ./gradlew.bat :desktop:packageExe :desktop:packageMsi --no-daemon
+        run: gradle :desktop:packageExe :desktop:packageMsi --no-daemon
 
       - name: Upload Windows installers
         uses: actions/upload-artifact@v4
