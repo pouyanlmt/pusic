@@ -12,7 +12,7 @@ import org.jetbrains.skia.ImageInfo
 
 fun ImageRequest.Builder.forPixelAccess(): ImageRequest.Builder = this
 
-fun Image.toImageBitmap(): ImageBitmap = toBitmap().toComposeImageBitmap()
+fun Image.toImageBitmap(): ImageBitmap = SkiaImage.makeFromBitmap(toBitmap()).toComposeImageBitmap()
 
 fun imageBitmapOf(pixels: IntArray, width: Int, height: Int): ImageBitmap {
     val bytes = ByteArray(pixels.size * 4)
