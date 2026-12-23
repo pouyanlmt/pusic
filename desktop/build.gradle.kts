@@ -11,7 +11,21 @@ kotlin {
     jvmToolchain(17)
 }
 
-dependencies {
+sourceSets {
+    main {
+        kotlin {
+            srcDir("../shared/src/main/kotlin")
+            srcDir("../sharedUi/src/main/kotlin")
+            exclude("**/*.android.kt")
+            exclude("com/music/bitchord/sharedui/resources/Res.kt")
+            exclude("org/jetbrains/compose/resources/ComposeResourcesBridge.kt")
+        }
+        resources {
+            srcDir("../sharedUi/src/main/res")
+        }
+    }
+}
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
@@ -52,27 +66,10 @@ compose.desktop {
             description = "Pusic for Windows"
 
             windows {
-                // Replace with your own fixed UUID (generate one once and keep it forever)
                 upgradeUuid = "8f4b3e2a-9c71-4d62-b5a0-3c8e7f1d9a42"
                 menuGroup = "Pusic"
                 shortcut = true
-                // Optional: convert your app icon to .ico and uncomment:
-                // iconFile.set(project.file("src/main/resources/icon.ico"))
-sourceSets {
-    main {
-        kotlin {
-            // Borrow all 135 files from :shared and 79 cross-platform files from :sharedUi
-            srcDir("../shared/src/main/kotlin")
-            srcDir("../sharedUi/src/main/kotlin")
-
-            // Skip the 9 Android-only files
-            exclude("**/*.android.kt")
-            exclude("com/music/bitchord/sharedui/resources/Res.kt")
-            exclude("org/jetbrains/compose/resources/ComposeResourcesBridge.kt")
-        }
-        resources {
-            // Let Windows read your existing strings, images, and fonts
-            srcDir("../sharedUi/src/main/res")
+            }
         }
     }
 }
