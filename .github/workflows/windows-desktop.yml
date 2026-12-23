@@ -4,7 +4,7 @@ on:
   push:
     branches: [desktop]
     tags: ["v*"]
-  workflow_dispatch: # adds a manual "Run workflow" button in GitHub
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,8 +14,10 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout desktop branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ startsWith(github.ref, 'refs/tags/') && github.ref || 'desktop' }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -31,12 +33,14 @@ jobs:
         run: |
           import os, re
           src = open("sharedUi/src/main/kotlin/com/music/bitchord/sharedui/resources/Res.kt", encoding="utf-8").read()
-          src = src.replace("import com.music.bitchord.sharedui.R\n", "")
+          src = src.replace("import com.music.bitchord.sharedui.R", "")
           src = re.sub(r": Int = R\.(?:string|array|drawable|font)\.(\w+)", r': String = "\1"', src)
           src = re.sub(r": Int get\(\) = R\.(?:string|array|drawable|font)\.(\w+)", r': String get() = "\1"', src)
           out = "desktop/src/main/kotlin/com/music/bitchord/sharedui/resources/Res.kt"
           os.makedirs(os.path.dirname(out), exist_ok=True)
           open(out, "w", encoding="utf-8").write(src)
+
+      - name: Package Windows EXE and MSI
         run: ./gradlew.bat :desktop:packageExe :desktop:packageMsi --no-daemon
 
       - name: Upload Windows installers
