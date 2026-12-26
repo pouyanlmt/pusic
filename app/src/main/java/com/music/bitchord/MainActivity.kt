@@ -229,6 +229,7 @@ import com.music.bitchord.ui.screens.SpotifyCanvasAuthScreen
 import com.music.bitchord.ui.screens.SpotifyLibraryScreen
 import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.bitchord.playback.AudioCache
+import com.music.bitchord.playback.ChristmasProgress
 import com.music.bitchord.playback.LinkRequest
 import com.music.bitchord.playback.MusicLink
 import com.music.bitchord.playback.OriginalVersion
@@ -408,6 +409,7 @@ import com.music.bitchord.ui.screens.HomeScreen
 import com.music.bitchord.ui.screens.MixesScreen
 import com.music.bitchord.ui.screens.LibraryGridPage
 import com.music.bitchord.ui.screens.LibraryScreen
+import com.music.bitchord.ui.screens.usesSpotifyStylePage
 import com.music.bitchord.ui.screens.MoodGenrePlaylistsScreen
 import com.music.bitchord.ui.screens.SearchScreen
 import com.music.bitchord.data.settings.SongSort
@@ -1822,6 +1824,42 @@ private fun BitChordApp(
             id = first?.playbackSourceId,
         )
         playFrom(songs, index, source)
+    }
+    /** Home's Santa cap: a Christmas playlist, played as [MainViewModel.ChristmasPlaylist.shuffle] says. */
+    val playChristmas: () -> Unit = {
+        if (!refusedByHost()) {
+            viewModel.christmasPlaylist { result ->
+                result.fold(
+                    onSuccess = { playlist ->
+                        val label = context.getString(R.string.christmas_playlist)
+                        val queue = playlist.songs.map {
+                            it.copy(
+                                playbackSource = label,
+                                playbackSourceType = PlaybackSourceType.BROWSE,
+                                playbackSourceId = playlist.browseId,
+                            )
+                        }
+                        val source = QueueSource(label, PlaybackSourceType.BROWSE, playlist.browseId)
+                        if (playlist.shuffle) {
+                            QueueShuffle.enableForNextQueue()
+                            playFrom(queue, playlist.start, source)
+                        } else {
+                            QueueShuffle.disableForNextQueue()
+                            playFrom(
+                                queue,
+                                playlist.start,
+                                source,
+                                boundedContext = playlist.continuation != null,
+                                continuationToken = playlist.continuation,
+                            )
+                        }
+                    },
+                    onFailure = {
+                        Toast.makeText(context, context.getString(R.string.couldnt_load_tracks), Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        }
     }
     TelegramPlayerBridgeEffect(controller, player.song, player.isPlaying, ::playFrom, togglePlayPause)
     LaunchedEffect(player.song?.videoId) {
@@ -3357,6 +3395,7 @@ private fun BitChordApp(
                                     } else {
                                         null
                                     },
+                                    onSortChange = AppSettings::setLibrarySort,
                                     contentPadding = listPadding,
                                 )
                             }
@@ -4149,6 +4188,7 @@ private fun BitChordApp(
                                     )
                                 },
                                 homeLayout = homeLayout,
+                                onSantaCapTap = playChristmas,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
                                         onShelfLongPress(
@@ -4779,7 +4819,7 @@ private fun BitChordApp(
                             // folder offers (see `LocalSearchField`), adapted to
                             // the one thing a playlist or album card carries: a
                             // title.
-                            if (route is AppRoute.LibraryShowAll) {
+                            if (route is AppRoute.LibraryShowAll && !usesSpotifyStylePage(route.shelf)) {
                                 Box {
                                     IconButton(onClick = { librarySortMenuOpen = true }) {
                                         Icon(

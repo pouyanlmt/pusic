@@ -19,6 +19,10 @@ fun stringResource(id: Int, vararg formatArgs: Any): String =
     androidx.compose.ui.res.stringResource(id, *formatArgs)
 
 @Composable
+fun pluralStringResource(id: Int, quantity: Int, vararg formatArgs: Any): String =
+    androidx.compose.ui.res.pluralStringResource(id, quantity, *formatArgs)
+
+@Composable
 fun stringArrayResource(id: Int): Array<String> =
     androidx.compose.ui.res.stringArrayResource(id)
 

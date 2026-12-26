@@ -5,6 +5,22 @@ import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.components.DoomsdayEmblem
 import com.music.bitchord.ui.components.DoomsdayHomeLogoChoice
 import com.music.bitchord.ui.components.DoomsdayMaskBadge
+import com.music.bitchord.ui.components.CAP_BRIM_WIDTH
+import com.music.bitchord.ui.components.CAP_BRIM_X
+import com.music.bitchord.ui.components.CAP_BRIM_Y
+import com.music.bitchord.ui.components.CAP_UNITS_H
+import com.music.bitchord.ui.components.CAP_UNITS_W
+import com.music.bitchord.ui.components.SantaCap
+import com.music.bitchord.ui.components.Snowfall
+import com.music.bitchord.ui.components.isHolidaySeason
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import com.music.bitchord.ui.AppUi
@@ -201,7 +217,23 @@ fun HomeScreen(
      * feed, which is YouTube's category page rather than the listener's Home.
      */
     homeLayout: HomeLayout = HomeLayout.Default,
+    /**
+     * Over the holidays the wordmark wears a Santa cap, and tapping it calls
+     * this (the caller plays something festive) while snow falls over Home.
+     * Null for no cap, whatever the date.
+     */
+    onSantaCapTap: (() -> Unit)? = null,
 ) {
+    // Read once: the season does not turn over while Home is on screen.
+    val holiday = remember { isHolidaySeason() }
+    // Each tap of the cap starts a fresh flurry.
+    var snowBurst by remember { mutableIntStateOf(0) }
+    val capTap: (() -> Unit)? = onSantaCapTap?.takeIf { holiday }?.let { tap ->
+        {
+            snowBurst++
+            tap()
+        }
+    }
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
     val speedDialOn by SpeedDialSetting.enabled.collectAsState()
@@ -219,12 +251,12 @@ fun HomeScreen(
     // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
-
+    Box(modifier) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             state = listState,
@@ -250,6 +282,7 @@ fun HomeScreen(
                         doomsdayEmblem = doomsdayEmblem,
                         doomsdayThemeActive = doomsdayThemeActive,
                         onDoomsdayLogoClick = onDoomsdayLogoClick,
+                        onSantaCapTap = capTap,
                     )
                 }
             }
@@ -335,6 +368,9 @@ fun HomeScreen(
             }
         }
     }
+    // Over the feed; draws only, so taps and scrolls pass through it.
+    Snowfall(snowBurst)
+    }
 
     }
     }
@@ -398,10 +434,11 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
     Box(
         modifier = Modifier
-            .clip(ChipShape)
+            .height(CHIP_HEIGHT)
+            .clip(CircleShape)
             .background(fill)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -413,7 +450,8 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
-private val ChipShape = RoundedCornerShape(8.dp)
+/** Same pill as Library's Playlists / Albums / Artists chips. */
+private val CHIP_HEIGHT = 34.dp
 private val CHIP_SPACING = 8.dp
 /** The unselected chip's fill: the page's ink, faint enough to sit on the backdrop. */
 private const val CHIP_FILL_ALPHA = 0.1f
@@ -712,44 +750,97 @@ private fun HomeTitle(
     doomsdayEmblem: DoomsdayEmblem = DoomsdayEmblem.DOCTOR_DOOM,
     doomsdayThemeActive: Boolean = false,
     onDoomsdayLogoClick: (() -> Unit)? = null,
+    /** The Santa cap is worn, and this is its tap. Null for no cap. */
+    onSantaCapTap: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
-    Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
+    val showDoomsdayLogo = doomsdayThemeActive && doomsdayHomeLogoChoice == DoomsdayHomeLogoChoice.DOOMSDAY_LOGO
+    val showMaskLogo = !showDoomsdayLogo && useMaskAsHomeLogo && (doomsdayHomeLogoChoice == DoomsdayHomeLogoChoice.MASK || !doomsdayThemeActive)
+    val badgeSize = if (showDoomsdayLogo || showMaskLogo) logoHeight * 1.55f else logoHeight
+    val markWidth = if (showDoomsdayLogo || showMaskLogo) badgeSize else logoHeight * LOGO_ASPECT
+    // The cap's brim rests along the top of the wordmark or emblem; the rest
+    // rises above it, so the heading makes room for it.
+    val capWidth = markWidth * (CAP_BRIM_TO_LOGO / CAP_BRIM_WIDTH)
+    val capHeight = capWidth * (CAP_UNITS_H / CAP_UNITS_W)
+    val capX = markWidth * CAP_ANCHOR_X - capWidth * CAP_BRIM_X
+    val capY = badgeSize * CAP_ANCHOR_Y - capHeight * CAP_BRIM_Y
+    val topPadding = if (onSantaCapTap != null) maxOf(8.dp, -capY + 4.dp) else 8.dp
+    Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = topPadding, bottom = 8.dp)) {
         // The wordmark (or opted-in character mask logo), followed directly
         // by the Replay year story button in its dedicated slot.
         Row(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (doomsdayThemeActive && doomsdayHomeLogoChoice == DoomsdayHomeLogoChoice.DOOMSDAY_LOGO) {
-                Image(
-                    painter = painterResource(Res.drawable.ic_doomsday_hood_logo),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(logoHeight * 1.55f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button) {
-                            onDoomsdayLogoClick?.invoke()
-                        },
-                )
-            } else if (useMaskAsHomeLogo && (doomsdayHomeLogoChoice == DoomsdayHomeLogoChoice.MASK || !doomsdayThemeActive)) {
-                DoomsdayMaskBadge(
-                    emblem = doomsdayEmblem,
-                    themeActive = doomsdayThemeActive,
-                    size = logoHeight * 1.55f,
-                    onClick = onDoomsdayLogoClick,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
+            val scope = rememberCoroutineScope()
+            val haptics = LocalHapticFeedback.current
+            val wobble = remember { Animatable(0f) }
+            val capTap: (() -> Unit)? = onSantaCapTap?.let { tap ->
+                {
+                    if (HapticsSettings.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    tap()
+                    scope.launch {
+                        wobble.snapTo(0f)
+                        wobble.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = 260f), initialVelocity = 420f)
+                    }
+                }
+            }
+            Box(
+                modifier = if (showDoomsdayLogo || showMaskLogo) {
+                    Modifier.size(badgeSize)
+                } else {
+                    Modifier
                         .height(logoHeight)
-                        .aspectRatio(LOGO_ASPECT),
-                )
+                        .aspectRatio(LOGO_ASPECT)
+                },
+            ) {
+                if (showDoomsdayLogo) {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_doomsday_hood_logo),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) {
+                                onDoomsdayLogoClick?.invoke()
+                            },
+                    )
+                } else if (showMaskLogo) {
+                    DoomsdayMaskBadge(
+                        emblem = doomsdayEmblem,
+                        themeActive = doomsdayThemeActive,
+                        size = badgeSize,
+                        onClick = onDoomsdayLogoClick,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_logo),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (capTap != null) {
+                    val label = stringResource(Res.string.santa_cap_play)
+                    SantaCap(
+                        Modifier
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset(capX, capY)
+                            .size(capWidth, capHeight)
+                            .graphicsLayer {
+                                rotationZ = CAP_TILT + wobble.value
+                                transformOrigin = TransformOrigin(CAP_BRIM_X, CAP_BRIM_Y)
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = label,
+                                onClick = capTap,
+                            ),
+                    )
+                }
             }
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
@@ -770,6 +861,13 @@ private const val LOGO_TO_FONT = 0.96f
 
 /** ic_logo's viewport, 628 x 690. */
 private const val LOGO_ASPECT = 628f / 690f
+
+/** The Santa cap's brim against the wordmark's width: about as long as its top stroke. */
+private const val CAP_BRIM_TO_LOGO = 0.66f
+private const val CAP_ANCHOR_X = 0.52f
+private const val CAP_ANCHOR_Y = 0.16f
+/** Worn at a jaunty angle, tipped to the left. */
+private const val CAP_TILT = -18f
 
 /** Home's section headings, big and bold as on Apple Music's Home. */
 @Composable

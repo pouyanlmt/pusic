@@ -133,6 +133,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val karaokeMix get() = AppSettings.karaokeMix
         override val karaokeStatus get() = AppSettings.karaokeStatus
         override val karaokeUnsupported get() = com.music.bitchord.playback.karaoke.KaraokeDevice.unsupported
+        override val karaokeVocalsOnly get() = com.music.bitchord.playback.karaoke.KaraokeDevice.vocalsOnly
         override val karaokeUsingAi get() = AppSettings.karaokeUsingAi
         override fun setKaraokeEnabled(on: Boolean) {
             AppSettings.karaokeEnabled.value = on && AppSettings.karaokeFeature.value

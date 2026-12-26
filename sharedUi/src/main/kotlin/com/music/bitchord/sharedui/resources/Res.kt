@@ -310,6 +310,20 @@ object Res {
         val karaoke_preset_acapella: Int = R.string.karaoke_preset_acapella
         val speed_dial: Int = R.string.speed_dial
         val home_chip_empty: Int = R.string.home_chip_empty
+        val christmas_playlist: Int = R.string.christmas_playlist
+        val library_search_in: Int = R.string.library_search_in
+        val library_kind_album: Int = R.string.library_kind_album
+        val library_kind_playlist: Int = R.string.library_kind_playlist
+        val library_view_list: Int = R.string.library_view_list
+        val library_view_grid: Int = R.string.library_view_grid
+        val library_sort_recents: Int = R.string.library_sort_recents
+        val library_sort_alphabetical: Int = R.string.library_sort_alphabetical
+        val library_sort_alphabetical_desc: Int = R.string.library_sort_alphabetical_desc
+        val library_search_no_matches: Int = R.string.library_search_no_matches
+        val library_search_no_matches_hint: Int = R.string.library_search_no_matches_hint
+    }
+    object plurals {
+        val library_item_count: Int = R.plurals.library_item_count
     }
     object array {
         val lyrics_intro_lines: Int = R.array.lyrics_intro_lines
@@ -638,6 +652,19 @@ val Res.string.karaoke_preset_guide: Int get() = R.string.karaoke_preset_guide
 val Res.string.karaoke_preset_acapella: Int get() = R.string.karaoke_preset_acapella
 val Res.string.speed_dial: Int get() = R.string.speed_dial
 val Res.string.home_chip_empty: Int get() = R.string.home_chip_empty
+val Res.string.christmas_playlist: Int get() = R.string.christmas_playlist
+val Res.string.library_search_in: Int get() = R.string.library_search_in
+val Res.string.library_kind_album: Int get() = R.string.library_kind_album
+val Res.string.library_kind_playlist: Int get() = R.string.library_kind_playlist
+val Res.string.library_view_list: Int get() = R.string.library_view_list
+val Res.string.library_view_grid: Int get() = R.string.library_view_grid
+val Res.string.library_sort_recents: Int get() = R.string.library_sort_recents
+val Res.string.library_sort_alphabetical: Int get() = R.string.library_sort_alphabetical
+val Res.string.library_sort_alphabetical_desc: Int get() = R.string.library_sort_alphabetical_desc
+val Res.string.library_search_no_matches: Int get() = R.string.library_search_no_matches
+val Res.string.library_search_no_matches_hint: Int get() = R.string.library_search_no_matches_hint
+val Res.string.santa_cap_play: Int get() = R.string.santa_cap_play
+val Res.plurals.library_item_count: Int get() = R.plurals.library_item_count
 val Res.array.lyrics_intro_lines: Int get() = R.array.lyrics_intro_lines
 val Res.array.lyrics_loading_lines: Int get() = R.array.lyrics_loading_lines
 val Res.drawable.avengers_doomsday_logo: Int get() = R.drawable.avengers_doomsday_logo

@@ -164,6 +164,16 @@ fun LibraryScreen(
                         }
                     }
                 }
+                if (signedIn && state is UiState.Success) {
+                    item(key = "chips", contentType = "library_chips") {
+                        LibraryFilterChips(
+                            shelves = state.data.shelves,
+                            onOpen = { shelf ->
+                                onShowAll(if (shelf.title == PLAYLISTS) shelf.pinnedFirst(pinnedPlaylists) else shelf)
+                            },
+                        )
+                    }
+                }
                 item(key = "replay", contentType = "replay") { replay() }
                 if (links.isNotEmpty()) {
                     item(key = "links", contentType = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
@@ -459,6 +469,8 @@ fun LibraryGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
+    /** Changes the sort from the page's own sort control, on the Playlists and Albums pages. */
+    onSortChange: ((LibrarySort) -> Unit)? = null,
 ) {
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `AppRoute.LibraryShowAll`), and a
@@ -471,6 +483,21 @@ fun LibraryGridPage(
     // pinned cards included.
     val sortedShelf = remember(shelf, pinnedPlaylists, librarySort) {
         shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
+    }
+    if (usesSpotifyStylePage(shelf)) {
+        SpotifyStyleLibraryPage(
+            shelf = sortedShelf,
+            gridState = gridState,
+            pinnedPlaylists = pinnedPlaylists,
+            sort = librarySort,
+            onSortChange = onSortChange,
+            onItemClick = onItemClick,
+            onItemLongPress = onItemLongPress,
+            contentPadding = contentPadding,
+            modifier = modifier,
+            onNewPlaylist = onNewPlaylist,
+        )
+        return
     }
     val cardKeys = remember(sortedShelf.items) { shelfCardKeys(sortedShelf.items) }
     BoxWithConstraints(modifier.fillMaxSize()) {
