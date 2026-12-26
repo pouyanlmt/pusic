@@ -47,6 +47,7 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
 
     // Libraries from :sharedUi
+    implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4")
     implementation("io.coil-kt.coil3:coil-compose:3.0.4")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
     implementation("dev.chrisbanes.haze:haze:1.3.1")
