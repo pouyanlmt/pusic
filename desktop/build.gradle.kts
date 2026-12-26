@@ -44,6 +44,7 @@ dependencies {
     implementation("org.jsoup:jsoup:1.22.2")
     implementation("com.github.MetrolistGroup.innertubex:innertubex:v0.14.0")
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
+    implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
 
     // Libraries from :sharedUi
     implementation("io.coil-kt.coil3:coil-compose:3.0.4")
